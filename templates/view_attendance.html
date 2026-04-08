@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}View Attendance{% endblock %}
+{% block page_title %}View Attendance Records{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <form method="GET" style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
+    <div class="form-group" style="margin-bottom:0;flex:2;min-width:200px;">
+      <label>Subject</label>
+      <select name="subject_id">
+        <option value="">— Select Subject —</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}" {% if selected_subject == s.id %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:140px;">
+      <label>Date</label>
+      <input type="date" name="date" value="{{ selected_date }}">
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  {% if records %}
+  <div class="card-header">
+    <div class="card-title">{{ records|length }} Records</div>
+    {% set present = records | selectattr('0.status', 'equalto', 'present') | list | length %}
+    {% set absent = records | selectattr('0.status', 'equalto', 'absent') | list | length %}
+    <div style="display:flex;gap:8px;">
+      <span class="badge badge-green">✅ {{ present }} Present</span>
+      <span class="badge badge-red">❌ {{ absent }} Absent</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Roll No</th><th>Name</th><th>Subject</th><th>Date</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for att, student, subject in records %}
+        <tr>
+          <td><span style="font-family:'Space Mono',monospace;font-size:13px">{{ student.roll_no }}</span></td>
+          <td><strong>{{ student.name }}</strong></td>
+          <td>{{ subject.code }}</td>
+          <td style="font-size:13px;color:var(--muted)">{{ att.date.strftime('%d %b %Y') }}</td>
+          <td>
+            <span class="badge {% if att.status == 'present' %}badge-green{% elif att.status == 'absent' %}badge-red{% else %}badge-yellow{% endif %}">
+              {% if att.status == 'present' %}✅{% elif att.status == 'absent' %}❌{% else %}🕐{% endif %}
+              {{ att.status | capitalize }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:48px;color:var(--muted)">
+    <div style="font-size:48px;margin-bottom:12px">📋</div>
+    <div>Select a subject and date to view records.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

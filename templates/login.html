@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendX — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14; --surface: #141720; --surface2: #1c2030;
+  --border: #252a3a; --accent: #4f8ef7; --accent2: #7c5cfc;
+  --text: #e2e8f0; --muted: #64748b; --red: #ef4444; --green: #22c55e;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background-image: radial-gradient(ellipse at 20% 50%, rgba(79,142,247,0.06) 0%, transparent 60%),
+                    radial-gradient(ellipse at 80% 20%, rgba(124,92,252,0.06) 0%, transparent 50%);
+}
+.login-wrap { width: 100%; max-width: 400px; padding: 20px; }
+.brand { text-align: center; margin-bottom: 36px; }
+.brand-name {
+  font-family: 'Space Mono', monospace; font-size: 32px; font-weight: 700;
+  background: linear-gradient(135deg, #4f8ef7, #7c5cfc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.brand-tagline { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.login-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px; position: relative; overflow: hidden;
+}
+.login-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.login-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.login-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+.form-group { margin-bottom: 16px; }
+label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--muted); }
+input {
+  width: 100%; padding: 11px 14px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 14px;
+  font-family: inherit; outline: none; transition: border-color 0.15s;
+}
+input:focus { border-color: var(--accent); }
+.btn-login {
+  width: 100%; padding: 12px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white; font-size: 15px; font-weight: 600;
+  border: none; cursor: pointer; margin-top: 8px; transition: opacity 0.15s;
+}
+.btn-login:hover { opacity: 0.9; }
+.flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
+.flash.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+.demo-creds {
+  margin-top: 24px; padding: 16px;
+  background: var(--surface2); border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.demo-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
+.cred-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.cred-label { color: var(--muted); }
+.cred-val { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="brand">
+    <div class="brand-name">AttendX</div>
+    <div class="brand-tagline">College Attendance Management System</div>
+  </div>
+  <div class="login-card">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <div class="login-title">Welcome back</div>
+    <div class="login-sub">Sign in to your account to continue</div>
+    <form method="POST">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Enter username" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required>
+      </div>
+      <button class="btn-login" type="submit">Sign In →</button>
+    </form>
+    <div class="demo-creds">
+      <div class="demo-title">Demo Credentials</div>
+      <div class="cred-row"><span class="cred-label">Admin</span><span class="cred-val">admin / admin123</span></div>
+      <div class="cred-row"><span class="cred-label">Faculty</span><span class="cred-val">faculty1 / faculty123</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

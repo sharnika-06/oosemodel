@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Add Student{% endblock %}
+{% block page_title %}Add New Student{% endblock %}
+{% block content %}
+<div class="card" style="max-width:540px;">
+  <div class="card-title" style="margin-bottom:20px">Student Information</div>
+  <form method="POST">
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Roll Number *</label>
+        <input type="text" name="roll_no" placeholder="e.g. CS2021001" required>
+      </div>
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" name="name" placeholder="Student's full name" required>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Department *</label>
+        <select name="department_id" required>
+          <option value="">Select Department</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Semester *</label>
+        <select name="semester" required>
+          {% for i in range(1,9) %}
+          <option value="{{ i }}">Semester {{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Parent Email</label>
+      <input type="email" name="parent_email" placeholder="parent@example.com">
+    </div>
+    <div class="form-group">
+      <label>Parent Phone</label>
+      <input type="text" name="parent_phone" placeholder="10-digit mobile number">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button type="submit" class="btn btn-primary">➕ Add Student</button>
+      <a href="{{ url_for('students') }}" class="btn btn-danger">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

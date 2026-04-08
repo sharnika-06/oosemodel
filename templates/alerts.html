@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Parent Alerts{% endblock %}
+{% block page_title %}Parent Alerts{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div class="card-title">Send Bulk Alerts</div>
+  </div>
+  <form method="POST" action="/alerts/send_bulk" style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:200px;">
+      <label>Send alert if attendance is below (%)</label>
+      <input type="number" name="threshold" value="75" min="1" max="100">
+    </div>
+    <button class="btn btn-warning" type="submit">🔔 Send Alerts Now</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Alert History ({{ alerts | length }})</div>
+  </div>
+  {% if alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Type</th><th>Message</th><th>Sent At</th></tr>
+      </thead>
+      <tbody>
+        {% for alert, student in alerts %}
+        <tr>
+          <td>
+            <strong>{{ student.name }}</strong><br>
+            <span style="font-size:12px;color:var(--muted)">{{ student.parent_email }}</span>
+          </td>
+          <td>
+            <span class="badge {% if alert.alert_type == 'absence' %}badge-yellow{% elif alert.alert_type == 'dropout_risk' %}badge-red{% else %}badge-blue{% endif %}">
+              {{ alert.alert_type | replace('_', ' ') | upper }}
+            </span>
+          </td>
+          <td style="font-size:13px;max-width:340px;color:var(--muted)">{{ alert.message }}</td>
+          <td style="font-size:12px;font-family:'Space Mono',monospace;white-space:nowrap;">
+            {{ alert.sent_at.strftime('%d %b %Y %H:%M') }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:48px;color:var(--muted)">
+    <div style="font-size:48px;margin-bottom:12px">🔔</div>
+    <div>No alerts sent yet.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

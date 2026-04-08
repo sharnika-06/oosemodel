@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% if role == 'admin' %}
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">👥</div>
+    <div class="stat-value">{{ stats.total_students }}</div>
+    <div class="stat-label">Total Students</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">📚</div>
+    <div class="stat-value">{{ stats.total_subjects }}</div>
+    <div class="stat-label">Subjects</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ stats.today_records }}</div>
+    <div class="stat-label">Today's Records</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-icon">🔔</div>
+    <div class="stat-value">{{ stats.total_alerts }}</div>
+    <div class="stat-label">Alerts Sent</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Attendance Trend (Last 7 Days)</div>
+    </div>
+    <canvas id="trendChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Dropout Risk Distribution</div>
+    </div>
+    <canvas id="riskChart" height="200"></canvas>
+  </div>
+</div>
+
+<div style="margin-top:20px" class="card">
+  <div class="card-header">
+    <div class="card-title">Quick Actions</div>
+  </div>
+  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+    <a href="{{ url_for('mark_attendance') }}" class="btn btn-primary">✅ Mark Attendance</a>
+    <a href="{{ url_for('reports') }}" class="btn btn-success">📊 View Reports</a>
+    <a href="{{ url_for('dropout_risk') }}" class="btn btn-warning">⚠️ Check Risk</a>
+    <a href="{{ url_for('alerts') }}" class="btn btn-danger">🔔 Send Alerts</a>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary" style="background:var(--accent2)">➕ Add Student</a>
+  </div>
+</div>
+
+{% elif role == 'faculty' %}
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">📚</div>
+    <div class="stat-value">{{ stats.my_subjects }}</div>
+    <div class="stat-label">My Subjects</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ stats.today_records }}</div>
+    <div class="stat-label">Records Today</div>
+  </div>
+</div>
+<div style="display:flex; gap:12px; flex-wrap:wrap;" class="card">
+  <a href="{{ url_for('mark_attendance') }}" class="btn btn-primary">✅ Mark Attendance</a>
+  <a href="{{ url_for('reports') }}" class="btn btn-success">📊 Reports</a>
+  <a href="{{ url_for('dropout_risk') }}" class="btn btn-warning">⚠️ Risk Analysis</a>
+</div>
+
+{% elif role == 'student' %}
+<div class="stats-grid">
+  <div class="stat-card {% if stats.overall_pct >= 75 %}green{% elif stats.overall_pct >= 60 %}yellow{% else %}red{% endif %}">
+    <div class="stat-icon">📊</div>
+    <div class="stat-value">{{ stats.overall_pct }}%</div>
+    <div class="stat-label">Overall Attendance</div>
+  </div>
+  <div class="stat-card {% if stats.risk.level == 'LOW' %}green{% elif stats.risk.level == 'MEDIUM' %}yellow{% else %}red{% endif %}">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-value">{{ stats.risk.level }}</div>
+    <div class="stat-label">Dropout Risk Level</div>
+  </div>
+</div>
+{% if stats.overall_pct < 75 %}
+<div class="flash warning">⚠️ Your attendance is below 75%. Please attend classes regularly to avoid detainment.</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{% if role == 'admin' %}
+const trend = {{ stats.trend | safe }};
+const riskDist = {{ stats.risk_dist | safe }};
+
+// Trend chart
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: trend.map(t => t.date),
+    datasets: [{
+      label: 'Attendance %',
+      data: trend.map(t => t.pct),
+      borderColor: '#4f8ef7',
+      backgroundColor: 'rgba(79,142,247,0.1)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#4f8ef7',
+      pointRadius: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#252a3a' }, ticks: { color: '#64748b' } },
+      y: { grid: { color: '#252a3a' }, ticks: { color: '#64748b' }, min: 0, max: 100 }
+    }
+  }
+});
+
+// Risk donut chart
+new Chart(document.getElementById('riskChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+    datasets: [{
+      data: [riskDist.LOW, riskDist.MEDIUM, riskDist.HIGH],
+      backgroundColor: ['rgba(34,197,94,0.8)', 'rgba(245,158,11,0.8)', 'rgba(239,68,68,0.8)'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#e2e8f0', padding: 16, font: { size: 13 } } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

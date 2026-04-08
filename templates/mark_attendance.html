@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="gap:24px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Select Class</div>
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <select id="subject-select">
+        <option value="">— Select a subject —</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="date-input" value="{{ today }}" max="{{ today }}">
+    </div>
+    <button class="btn btn-primary" onclick="loadStudents()">Load Students →</button>
+  </div>
+  <div class="card" id="summary-card" style="display:none;">
+    <div class="card-title" style="margin-bottom:16px;">Session Summary</div>
+    <div id="summary-content"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:24px; display:none;" id="attendance-card">
+  <div class="card-header">
+    <div class="card-title" id="class-title">Students</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-success btn-sm" onclick="markAll('present')">✅ All Present</button>
+      <button class="btn btn-danger btn-sm" onclick="markAll('absent')">❌ All Absent</button>
+    </div>
+  </div>
+
+  <form method="POST" action="/attendance/mark" id="att-form">
+    <input type="hidden" name="subject_id" id="form-subject-id">
+    <input type="hidden" name="date" id="form-date">
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="student-tbody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:20px; display:flex; gap:12px;">
+      <button type="submit" class="btn btn-primary">💾 Save Attendance</button>
+      <span id="count-badge" class="badge badge-blue" style="padding:8px 14px;"></span>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let students = [];
+
+async function loadStudents() {
+  const subjectId = document.getElementById('subject-select').value;
+  const date = document.getElementById('date-input').value;
+  if (!subjectId) { alert('Please select a subject.'); return; }
+
+  const resp = await fetch(`/api/students_for_subject?subject_id=${subjectId}&date=${date}`);
+  students = await resp.json();
+
+  document.getElementById('form-subject-id').value = subjectId;
+  document.getElementById('form-date').value = date;
+
+  const subjectName = document.getElementById('subject-select').selectedOptions[0].text;
+  document.getElementById('class-title').textContent = `${subjectName} — ${date}`;
+
+  const tbody = document.getElementById('student-tbody');
+  tbody.innerHTML = '';
+  students.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-id', s.id);
+    tr.innerHTML = `
+      <td style="color:var(--muted)">${i + 1}</td>
+      <td><span style="font-family:'Space Mono',monospace;font-size:13px">${s.roll_no}</span></td>
+      <td>${s.name}</td>
+      <td>
+        <input type="hidden" name="student_ids[]" value="${s.id}">
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="status-btn btn btn-sm ${s.status==='present'?'btn-success':''}" data-status="present" onclick="setStatus(this, ${s.id})">✅ Present</button>
+          <button type="button" class="status-btn btn btn-sm ${s.status==='absent'?'btn-danger':''}" data-status="absent" onclick="setStatus(this, ${s.id})">❌ Absent</button>
+          <button type="button" class="status-btn btn btn-sm ${s.status==='late'?'btn-warning':''}" data-status="late" onclick="setStatus(this, ${s.id})">🕐 Late</button>
+          <input type="hidden" name="statuses[]" value="${s.status}" id="status-${s.id}">
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('attendance-card').style.display = 'block';
+  document.getElementById('summary-card').style.display = 'block';
+  updateCount();
+}
+
+function setStatus(btn, studentId) {
+  const row = btn.closest('tr');
+  row.querySelectorAll('.status-btn').forEach(b => {
+    b.classList.remove('btn-success', 'btn-danger', 'btn-warning');
+  });
+  const status = btn.dataset.status;
+  if (status === 'present') btn.classList.add('btn-success');
+  else if (status === 'absent') btn.classList.add('btn-danger');
+  else btn.classList.add('btn-warning');
+  document.getElementById(`status-${studentId}`).value = status;
+  updateCount();
+}
+
+function markAll(status) {
+  students.forEach(s => {
+    const row = document.querySelector(`tr[data-id="${s.id}"]`);
+    if (!row) return;
+    row.querySelectorAll('.status-btn').forEach(b => b.classList.remove('btn-success','btn-danger','btn-warning'));
+    const btn = row.querySelector(`[data-status="${status}"]`);
+    if (status==='present') btn.classList.add('btn-success');
+    else if (status==='absent') btn.classList.add('btn-danger');
+    else btn.classList.add('btn-warning');
+    document.getElementById(`status-${s.id}`).value = status;
+  });
+  updateCount();
+}
+
+function updateCount() {
+  let present = 0, absent = 0, late = 0;
+  students.forEach(s => {
+    const v = document.getElementById(`status-${s.id}`)?.value;
+    if (v === 'present') present++;
+    else if (v === 'absent') absent++;
+    else if (v === 'late') late++;
+  });
+  document.getElementById('count-badge').textContent =
+    `Present: ${present}  Absent: ${absent}  Late: ${late}`;
+  document.getElementById('summary-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px;">
+      <div style="text-align:center;padding:16px;background:rgba(34,197,94,0.1);border-radius:8px;border:1px solid rgba(34,197,94,0.2)">
+        <div style="font-size:28px;font-weight:700;color:var(--green)">${present}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Present</div>
+      </div>
+      <div style="text-align:center;padding:16px;background:rgba(239,68,68,0.1);border-radius:8px;border:1px solid rgba(239,68,68,0.2)">
+        <div style="font-size:28px;font-weight:700;color:var(--red)">${absent}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Absent</div>
+      </div>
+      <div style="text-align:center;padding:16px;background:rgba(245,158,11,0.1);border-radius:8px;border:1px solid rgba(245,158,11,0.2)">
+        <div style="font-size:28px;font-weight:700;color:var(--yellow)">${late}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Late</div>
+      </div>
+    </div>`;
+}
+</script>
+{% endblock %}
